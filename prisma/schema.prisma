@@ -1,0 +1,81 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL") // "file:./finance.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Category {
+  id           String             @id @default(cuid())
+  name         String
+  type         String             // "INCOME" | "EXPENSE"
+  icon         String             // Tên icon lucide-react, VD: "Home", "Utensils", "Repeat"
+  color        String             // Mã màu Hex, VD: "#ef4444"
+  isSystem     Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  transactions Transaction[]
+  recurrings   RecurringExpense[]
+
+  @@unique([name, type])
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  type        String   // "INCOME" | "EXPENSE"
+  amount      Float    // Số tiền dương (> 0)
+  currency    String   @default("VND") // "VND" | "USD"
+  date        DateTime // Ngày phát sinh giao dịch
+  note        String?
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  recurringId String?  // Tham chiếu nếu được tạo từ khoản chi định kỳ
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([date])
+  @@index([type])
+  @@index([categoryId])
+}
+
+model RecurringExpense {
+  id           String   @id @default(cuid())
+  name         String   // VD: "Tiền thuê nhà", "Netflix", "Claude Pro", "Spotify"
+  amount       Float
+  currency     String   @default("VND") // "VND" | "USD"
+  billingCycle String   // "MONTHLY" | "QUARTERLY" | "YEARLY"
+  nextDueDate  DateTime
+  isActive     Boolean  @default(true)
+  note         String?
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([nextDueDate])
+  @@index([isActive])
+}
+
+model StockHolding {
+  id                 String    @id @default(cuid())
+  ticker             String    @unique // Lưu IN HOA, trim khoảng trắng (VD: "AAPL", "FPT.VN")
+  companyName        String?
+  shares             Float     // Số lượng cổ phiếu nắm giữ (> 0, hỗ trợ số lẻ)
+  averageCost        Float?    // Giá vốn trung bình trên 1 cổ phiếu (tùy chọn)
+  currency           String    @default("USD") // "USD" | "VND"
+  latestClosePrice   Float?    // Giá đóng cửa phiên gần nhất
+  previousClosePrice Float?    // Giá đóng cửa phiên liền trước (để tính % thay đổi trong ngày)
+  priceTradingDate   String?   // Ngày giao dịch của giá đóng cửa (YYYY-MM-DD)
+  lastSyncedAt       DateTime? // Thời điểm gọi API thành công gần nhất
+  isManualPrice      Boolean   @default(false) // Cho phép người dùng tự nhập giá nếu API không hỗ trợ mã này
+  note               String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
