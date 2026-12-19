@@ -4,6 +4,7 @@ import type { CategoryOption } from "@/components/shared/types";
 import type { TransactionRow } from "@/components/transactions/types";
 import type { RecurringRow } from "@/components/subscriptions/types";
 import type { Prisma } from "@prisma/client";
+import type { HoldingLike } from "./portfolio-calc";
 
 export async function getCategories(): Promise<CategoryOption[]> {
   return prisma.category.findMany({
@@ -49,4 +50,22 @@ export function serializeRecurring(r: RecurringWithCategory): RecurringRow {
     categoryId: r.categoryId,
     category: { id: r.category.id, name: r.category.name, type: r.category.type, icon: r.category.icon, color: r.category.color },
   };
+}
+
+export async function getHoldings(): Promise<HoldingLike[]> {
+  const rows = await prisma.stockHolding.findMany({ orderBy: { createdAt: "asc" } });
+  return rows.map((h) => ({
+    id: h.id,
+    ticker: h.ticker,
+    companyName: h.companyName,
+    shares: h.shares,
+    averageCost: h.averageCost,
+    currency: h.currency,
+    latestClosePrice: h.latestClosePrice,
+    previousClosePrice: h.previousClosePrice,
+    priceTradingDate: h.priceTradingDate,
+    lastSyncedAt: h.lastSyncedAt?.toISOString() ?? null,
+    isManualPrice: h.isManualPrice,
+    note: h.note,
+  }));
 }
